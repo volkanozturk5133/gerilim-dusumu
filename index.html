@@ -27,7 +27,11 @@
     background: linear-gradient(135deg, var(--navy), var(--blue));
     color: #fff;
     padding: 20px 24px 16px;
+    padding-right: 120px;
+    position: relative;
   }
+  .sayac { position: absolute; top: 16px; right: 16px; line-height: 0; }
+  .sayac img { display: block; height: 20px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
   .topbar h1 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
   .topbar p { margin: 0; font-size: 12.5px; color: #dce6f0; }
   .topbar p.credit { margin-top: 6px; font-size: 10.5px; letter-spacing: .4px; color: #a9c3dc; }
@@ -119,6 +123,7 @@
 </head>
 <body>
   <div class="topbar">
+    <a class="sayac" id="sayac" href="https://hits.sh/volkanozturk5133.github.io/gerilim-dusumu/" target="_blank" rel="noopener" title="Ziyaret sayısı – istatistikleri görmek için tıklayın" hidden><img id="sayacImg" alt="Ziyaret sayısı" height="20"></a>
     <h1>Gerilim Düşümü, Sigorta ve Kablo Seçim Hesabı</h1>
     <p>Değerleri giriniz. Sigorta, kablo kesiti ve gerilim düşümü otomatik hesaplanır.</p>
     <p class="credit">VOLKAN ÖZTÜRK &nbsp;•&nbsp; TÜM HAKLARI SAKLIDIR &nbsp;•&nbsp; © 2026</p>
@@ -309,6 +314,12 @@ function recalc() {
   durumEl.textContent = oneriDurum;
   durumEl.classList.remove('status-ok', 'status-bad');
   durumEl.classList.add(oneriDurum === "UYGUN" ? 'status-ok' : 'status-bad');
+}
+
+// Ziyaret sayacı (hits.sh): yalnızca GitHub Pages adresinde sayar
+if (location.hostname.endsWith('github.io')) {
+  document.getElementById('sayacImg').src = 'https://hits.sh/volkanozturk5133.github.io/gerilim-dusumu.svg?label=Ziyaret&color=2e7d32&labelColor=0b2a45';
+  document.getElementById('sayac').hidden = false;
 }
 
 // Kurulu güç: yazarken binlik ayırıcı (1.600.000)
