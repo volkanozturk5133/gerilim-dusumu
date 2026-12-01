@@ -157,7 +157,7 @@
       <div class="out-row"><span class="lab">Kablo Kesiti (mm²)</span><span class="val readonly" id="out-kesit">—</span></div>
       <div class="out-row"><span class="lab">Kablonun A.T.K. (A)</span><span class="val readonly" id="out-atk">—</span></div>
       <div class="out-row"><span class="lab">Çekilen Akım (A)</span><span class="val readonly" id="out-akim">—</span></div>
-      <div class="out-row"><span class="lab">Seçilen Sigorta (A)</span><span class="val readonly" id="out-sigorta">—</span></div>
+      <div class="out-row"><span class="lab" id="lab-sigorta">Seçilen Sigorta (A)</span><span class="val readonly" id="out-sigorta">—</span></div>
       <div class="out-row"><span class="lab">Gerilim Düşümü (%e)</span><span class="val readonly" id="out-ee">—</span></div>
       <div class="out-row"><span class="lab">Durum</span><span class="val readonly" id="out-durum">—</span></div>
     </div>
@@ -194,6 +194,12 @@ const GERILIM_CU = [["3x16",102,16],["3x25/16",133,25],["3x35/16",159,35],["3x50
   ["3x70/35",232,70],["3x95/50",280,95],["3x120/70",318,120],["3x150/70",359,150],
   ["3x185/95",406,185],["3x240/120",473,240],["3x300/150",535,300],["3x400/185",613,400]];
 
+// Koruma kuralları (IEC 60364-4-43 / TS HD 60364-4-43): Ib ≤ In ≤ Iz ve I2 ≤ 1,45·Iz
+// gG bıçaklı sigortada I2 = 1,6·In  →  Iz ≥ In·1,6/1,45 (yaklaşık In ≤ 0,9·Iz)
+// NH sigortalar en çok 1250 A; üstünde şalter seçilir (I2 ≤ 1,45·In olduğundan Iz ≥ In yeterli)
+const NH_MAX = 1250;
+function gerekenIz(In) { return In <= NH_MAX ? In * 1.6 / 1.45 : In; }
+
 function fmt(n, d) {
   if (n === null || n === undefined || isNaN(n)) return "—";
   return n.toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -215,7 +221,8 @@ function chain(table, ampGetter, keyCurrent, gamma, cAktif, P, L, U, limitPct) {
   const n = table.length;
   let initPos = -1;
   for (let i = 0; i < n; i++) { if (ampGetter(table[i]) >= keyCurrent) { initPos = i; break; } }
-  if (initPos === -1) initPos = n - 1;
+  const ampYetersiz = initPos === -1;
+  if (ampYetersiz) initPos = n - 1;
   const initCable = table[initPos][0];
   const initKesit = table[initPos][2];
   const reqKesit = (cAktif * P * L) / (gamma * U * U * limitPct);
@@ -231,7 +238,7 @@ function chain(table, ampGetter, keyCurrent, gamma, cAktif, P, L, U, limitPct) {
   let status;
   if (finalE <= limitPct) status = "UYGUN";
   else status = (offset === -1) ? "KATALOG YETERSİZ" : "UYGUN DEĞİL";
-  return { initCable, initKesit, reqKesit, finalCable, finalKesit, finalAmp, finalE, steps, status };
+  return { initCable, initKesit, reqKesit, finalCable, finalKesit, finalAmp, finalE, steps, status, ampYetersiz };
 }
 
 function recalc() {
@@ -256,8 +263,9 @@ function recalc() {
   const secilenSigorta = selectFuse(tasarimAkimi);
 
   // AKIMINA GÖRE (keyed off fuse), material-aware
-  const akimaAl = chain(AKIMA, r => r[3], secilenSigorta, GAMMA_AL, cAktif, talepGuc, mesafe, gerilim, limitE);
-  const akimaCu = chain(AKIMA, r => r[1], secilenSigorta, GAMMA_CU, cAktif, talepGuc, mesafe, gerilim, limitE);
+  const reqIz = gerekenIz(secilenSigorta);
+  const akimaAl = chain(AKIMA, r => r[3], reqIz, GAMMA_AL, cAktif, talepGuc, mesafe, gerilim, limitE);
+  const akimaCu = chain(AKIMA, r => r[1], reqIz, GAMMA_CU, cAktif, talepGuc, mesafe, gerilim, limitE);
   const eSonuc = iletken === "Bakır" ? akimaCu : akimaAl;
 
   // GERİLİME GÖRE (keyed off raw design current), material-aware
@@ -265,12 +273,21 @@ function recalc() {
   const gerCu = chain(GERILIM_CU, r => r[1], tasarimAkimi, GAMMA_CU, cAktif, talepGuc, mesafe, gerilim, limitE);
   const fSonuc = iletken === "Bakır" ? gerCu : gerAl;
 
-  // ÖNERİLEN DEĞERLER: E (Akımına Göre) ile F (Gerilime Göre) kesitlerinin büyüğü
-  const useE = eSonuc.finalKesit >= fSonuc.finalKesit;
-  const oneriKesit = useE ? eSonuc.finalCable : fSonuc.finalCable;
-  const oneriATK = useE ? eSonuc.finalAmp : fSonuc.finalAmp;
-  const oneriE = useE ? eSonuc.finalE : fSonuc.finalE;
-  const oneriDurum = useE ? eSonuc.status : fSonuc.status;
+  // ÖNERİLEN DEĞERLER: koruma kuralını sağlayan sonuçlar arasından kesiti büyük olan
+  const akimOk = r => !r.ampYetersiz && r.finalAmp >= reqIz && r.finalAmp >= tasarimAkimi;
+  const adaylar = [eSonuc, fSonuc].filter(akimOk);
+  const sec = adaylar.length
+    ? adaylar.reduce((a, b) => (b.finalKesit > a.finalKesit ? b : a))
+    : (eSonuc.finalAmp >= fSonuc.finalAmp ? eSonuc : fSonuc);
+  const oneriKesit = sec.finalCable;
+  const oneriATK = sec.finalAmp;
+  const oneriE = sec.finalE;
+  let oneriDurum;
+  if (!adaylar.length) oneriDurum = (sec.ampYetersiz || sec.finalAmp < secilenSigorta) ? "UYGUN DEĞİL (katalog yetersiz)" : "UYGUN DEĞİL (akım yetersiz)";
+  else if (sec.finalE > limitE) oneriDurum = sec.status === "KATALOG YETERSİZ" ? "UYGUN DEĞİL (katalog yetersiz)" : "UYGUN DEĞİL (gerilim düşümü)";
+  else oneriDurum = "UYGUN";
+  const salter = secilenSigorta > NH_MAX;
+  document.getElementById('lab-sigorta').textContent = salter ? "Seçilen Şalter (A)" : "Seçilen Sigorta (A)";
 
   document.getElementById('out-kesit').textContent = oneriKesit;
   document.getElementById('out-atk').textContent = fmt(oneriATK, 0) + " A";
