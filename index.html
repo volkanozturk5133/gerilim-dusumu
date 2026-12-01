@@ -31,7 +31,7 @@
     position: relative;
   }
   .sayac { position: absolute; top: 16px; right: 16px; line-height: 0; }
-  .sayac img { display: block; height: 20px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .sayac img { display: block; pointer-events: none; user-select: none; height: 20px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
   .topbar h1 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
   .topbar p { margin: 0; font-size: 12.5px; color: #dce6f0; }
   .topbar p.credit { margin-top: 6px; font-size: 10.5px; letter-spacing: .4px; color: #a9c3dc; }
@@ -123,7 +123,7 @@
 </head>
 <body>
   <div class="topbar">
-    <a class="sayac" id="sayac" href="https://hits.sh/volkanozturk5133.github.io/gerilim-dusumu/" target="_blank" rel="noopener" title="Ziyaret sayısı – istatistikleri görmek için tıklayın" hidden><img id="sayacImg" alt="Ziyaret sayısı" height="20"></a>
+    <span class="sayac" id="sayac" title="Ziyaret sayısı" hidden><img id="sayacImg" alt="Ziyaret sayısı" height="20"></span>
     <h1>Gerilim Düşümü, Sigorta ve Kablo Seçim Hesabı</h1>
     <p>Değerleri giriniz. Sigorta, kablo kesiti ve gerilim düşümü otomatik hesaplanır.</p>
     <p class="credit">VOLKAN ÖZTÜRK &nbsp;•&nbsp; TÜM HAKLARI SAKLIDIR &nbsp;•&nbsp; © 2026</p>
