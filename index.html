@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerilim Düşümü, Sigorta ve Kablo Seçim Hesabı</title>
+<style>
+  :root {
+    --navy: #1F4E78;
+    --blue: #2E75B6;
+    --green: #C6E0B4;
+    --gold: #FFF2CC;
+    --bg: #eef1f5;
+    --paper: #ffffff;
+    --line: #d7dde5;
+    --ok: #2e7d32;
+    --bad: #c62828;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: #1a1a1a;
+  }
+  .topbar {
+    background: linear-gradient(135deg, var(--navy), var(--blue));
+    color: #fff;
+    padding: 20px 24px 16px;
+  }
+  .topbar h1 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
+  .topbar p { margin: 0; font-size: 12.5px; color: #dce6f0; }
+  .topbar p.credit { margin-top: 6px; font-size: 10.5px; letter-spacing: .4px; color: #a9c3dc; }
+
+  .wrap { max-width: 900px; margin: 22px auto; padding: 0 16px 40px; }
+
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(20,40,70,.06);
+    margin-bottom: 18px;
+  }
+  .card h2 {
+    margin: 0;
+    background: var(--blue);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 9px 14px;
+    letter-spacing: .2px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+
+  .field {
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-bottom: 1px solid #eef1f4;
+    border-right: 1px solid #eef1f4;
+  }
+  .field label { font-size: 12.5px; font-weight: 600; color: #33475b; }
+  .field input, .field select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #b9d3a0;
+    border-radius: 5px;
+    background: var(--green);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a1a;
+    text-align: right;
+  }
+  .field select { text-align: left; }
+  .field input:focus, .field select:focus {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+
+  .out-row {
+    display: grid;
+    grid-template-columns: 1fr 130px;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-bottom: 1px solid #eef1f4;
+  }
+  .out-row .lab { font-size: 12.5px; font-weight: 600; color: #33475b; }
+  .out-row .val {
+    text-align: right;
+    font-weight: 700;
+    color: var(--navy);
+    background: var(--gold);
+    padding: 6px 9px;
+    border-radius: 5px;
+    font-size: 13px;
+    border: 1px solid #e8d99b;
+  }
+  .out-row .val.readonly { background: #f2f2f2; color: #444; border-color: #ddd; font-weight: 600; }
+  .out-row .val.status-ok { color: var(--ok); }
+  .out-row .val.status-bad { color: var(--bad); }
+
+  .legend {
+    font-size: 11px;
+    color: #7c8896;
+    padding: 10px 14px 4px;
+  }
+  .legend .sw { display:inline-block; width:11px; height:11px; border-radius:3px; vertical-align:-1px; margin-right:4px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Gerilim Düşümü, Sigorta ve Kablo Seçim Hesabı</h1>
+    <p>Değerleri giriniz. Sigorta, kablo kesiti ve gerilim düşümü otomatik hesaplanır.</p>
+    <p class="credit">VOLKAN ÖZTÜRK &nbsp;•&nbsp; TÜM HAKLARI SAKLIDIR &nbsp;•&nbsp; © 2026</p>
+  </div>
+
+  <div class="wrap">
+
+    <div class="card">
+      <h2>GİRİŞ VERİLERİ</h2>
+      <div class="grid">
+        <div class="field"><label>Güç Faktörü (cosφ)</label><input type="number" step="0.01" id="cosfi" value="0.98"></div>
+        <div class="field"><label>İletken Cinsi (Cu / Al)</label>
+          <select id="iletken">
+            <option value="Bakır">Bakır</option>
+            <option value="Alüminyum">Alüminyum</option>
+          </select>
+        </div>
+        <div class="field"><label>Talep Faktörü (0-1)</label><input type="number" step="0.01" id="talepFaktoru" value="1"></div>
+        <div class="field"><label>Faz Sayısı</label>
+          <select id="fazSayisi">
+            <option value="3">3 (Üç Faz)</option>
+            <option value="1">1 (Tek Faz)</option>
+          </select>
+        </div>
+        <div class="field"><label>Kurulu Güç (W)</label><input type="number" step="1" id="kuruluGuc" value="1600000"></div>
+        <div class="out-row"><span class="lab">Talep Güç (W)</span><span class="val readonly" id="out-talepGuc">—</span></div>
+        <div class="field"><label>Kablo Mesafesi (m)</label><input type="number" step="0.1" id="mesafe" value="20"></div>
+        <div class="field"><label>Nominal Gerilim (V)</label><input type="number" step="1" id="gerilim" value="380"></div>
+        <div class="field"><label>Kab. Ed. Ger. Düş. (%)</label><input type="number" step="0.1" id="limitE" value="5"></div>
+      </div>
+      <div class="legend"><span class="sw" style="background:var(--green)"></span>Girdi &nbsp;&nbsp;<span class="sw" style="background:#f2f2f2"></span>Hesaplanan (salt okunur)</div>
+    </div>
+
+    <div class="card">
+      <h2>ÖNERİLEN DEĞERLER</h2>
+      <div class="out-row"><span class="lab">Kablo Kesiti (mm²)</span><span class="val readonly" id="out-kesit">—</span></div>
+      <div class="out-row"><span class="lab">Kablonun A.T.K. (A)</span><span class="val readonly" id="out-atk">—</span></div>
+      <div class="out-row"><span class="lab">Çekilen Akım (A)</span><span class="val readonly" id="out-akim">—</span></div>
+      <div class="out-row"><span class="lab">Seçilen Sigorta (A)</span><span class="val readonly" id="out-sigorta">—</span></div>
+      <div class="out-row"><span class="lab">Gerilim Düşümü (%e)</span><span class="val readonly" id="out-ee">—</span></div>
+      <div class="out-row"><span class="lab">Durum</span><span class="val readonly" id="out-durum">—</span></div>
+    </div>
+
+  </div>
+
+<script>
+// ---- Reference data extracted verbatim from the uploaded workbook ----
+const GAMMA_CU = 56, GAMMA_AL = 35;
+
+// sigortasecim!C:D  (threshold, next-standard-step)
+const SIGORTA = [[0,6],[1,6],[2,6],[3,6],[4,6],[5,10],[6,10],[10,16],[16,25],[25,32],[32,40],[40,50],
+  [50,63],[63,80],[80,100],[100,125],[125,160],[160,200],[200,250],[250,320],[320,400],[400,500],
+  [500,630],[630,800],[800,1000],[1000,1250],[1250,1600],[1600,2000],[2000,2500],[2500,3200],
+  [3200,4000],[4000,5000],[5000,6300]];
+
+// AkımaGöre: [name, CuAmpacity, Kesit(mm2), AlAmpacity(0 if unavailable)]
+const AKIMA = [
+  ["4 (1 x 4)",46,4,0],["4 (1 x 6)",58,6,0],["4 (1 x 10)",77,10,59],["4 (1 x 16)",102,16,78],
+  ["3x25/16",133,25,99],["3x35/16",159,35,118],["3x50/25",188,50,142],["3x70/35",232,70,176],
+  ["3x95/50",280,95,211],["3x120/70",318,120,242],["3x150/70",359,150,270],["4 (1 x 185)",406,185,308],
+  ["4 (1 x 240)",473,240,363],["2 (4 (1 x 150))",718,300,540],["2 (4 (1 x 185))",812,370,616],
+  ["2 (4 (1 x 240))",946,480,726],["3 (4 (1 x 150))",1077,450,810],["3 (4 (1 x 185))",1218,555,924],
+  ["3 (4 (1 x 240))",1419,720,1089],["4 (4 (1 x 185))",1624,740,1232],["4 (4 (1 x 240))",1892,960,1452],
+  ["5 (4 (1 x 185))",2030,925,1540],["5 (4 (1 x 240))",2365,1200,1815],["6 (4 (1 x 185))",2436,1110,1848],
+  ["6 (4 (1 x 240))",2838,1440,2178],["7 (4 (1 x 240))",3311,1680,2541],["8 (4 (1 x 240))",3784,1920,2904]
+];
+
+// GerilimeGöre: [name, Ampacity, Kesit(mm2)]
+const GERILIM_AL = [["3x25/16",99,25],["3x35/16",118,35],["3x50/25",142,50],["3x70/35",176,70],
+  ["3x95/50",211,95],["3x120/70",242,120],["3x150/70",270,150],["3x185/95",308,185],
+  ["3x240/120",363,240],["3x300/150",412,300],["3x400/185",475,400]];
+const GERILIM_CU = [["3x16",102,16],["3x25/16",133,25],["3x35/16",159,35],["3x50/25",188,50],
+  ["3x70/35",232,70],["3x95/50",280,95],["3x120/70",318,120],["3x150/70",359,150],
+  ["3x185/95",406,185],["3x240/120",473,240],["3x300/150",535,300],["3x400/185",613,400]];
+
+function fmt(n, d) {
+  if (n === null || n === undefined || isNaN(n)) return "—";
+  return n.toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d});
+}
+
+// standart kademeye yuvarlama: en büyük eşik<=I olan satırın D değerini döndürür
+function roundStep(I) {
+  let result = SIGORTA[0][1];
+  for (const [c, d] of SIGORTA) { if (c <= I) result = d; else break; }
+  return result;
+}
+function selectFuse(I) {
+  const once = roundStep(I);
+  return I <= 80 ? roundStep(once) : once;
+}
+
+// Oto-büyütme zinciri: table = [[name, amp, kesit], ...], ampIndex = which column holds ampacity to key off
+function chain(table, ampGetter, keyCurrent, gamma, cAktif, P, L, U, limitPct) {
+  const n = table.length;
+  let initPos = -1;
+  for (let i = 0; i < n; i++) { if (ampGetter(table[i]) >= keyCurrent) { initPos = i; break; } }
+  if (initPos === -1) initPos = n - 1;
+  const initCable = table[initPos][0];
+  const initKesit = table[initPos][2];
+  const reqKesit = (cAktif * P * L) / (gamma * U * U * limitPct);
+  const targetKesit = Math.max(initKesit, reqKesit);
+  let offset = -1;
+  for (let i = initPos; i < n; i++) { if (table[i][2] >= targetKesit) { offset = i - initPos + 1; break; } }
+  const finalPos = offset === -1 ? (n - 1) : (initPos + offset - 1);
+  const steps = offset === -1 ? "Katalog sınırı" : Math.max(offset - 1, 0);
+  const finalCable = table[finalPos][0];
+  const finalKesit = table[finalPos][2];
+  const finalAmp = ampGetter(table[finalPos]);
+  const finalE = (cAktif * P * L) / (gamma * U * U * finalKesit);
+  let status;
+  if (finalE <= limitPct) status = "UYGUN";
+  else status = (offset === -1) ? "KATALOG YETERSİZ" : "UYGUN DEĞİL";
+  return { initCable, initKesit, reqKesit, finalCable, finalKesit, finalAmp, finalE, steps, status };
+}
+
+function recalc() {
+  const cosfi = parseFloat(document.getElementById('cosfi').value) || 0;
+  const talepFaktoru = parseFloat(document.getElementById('talepFaktoru').value) || 0;
+  const kuruluGuc = parseFloat(document.getElementById('kuruluGuc').value) || 0;
+  const mesafe = parseFloat(document.getElementById('mesafe').value) || 0;
+  const gerilim = parseFloat(document.getElementById('gerilim').value) || 0;
+  const limitE = parseFloat(document.getElementById('limitE').value) || 0;
+  const iletken = document.getElementById('iletken').value;
+  const faz = parseInt(document.getElementById('fazSayisi').value);
+
+  const talepGuc = kuruluGuc * talepFaktoru;
+  document.getElementById('out-talepGuc').textContent = fmt(talepGuc, 0) + " W";
+
+  const gammaAktif = iletken === "Bakır" ? GAMMA_CU : GAMMA_AL;
+  const cAktif = faz === 3 ? 100 : 200;
+
+  const tasarimAkimi = faz === 3
+    ? talepGuc / (Math.sqrt(3) * gerilim * cosfi)
+    : talepGuc / (gerilim * cosfi);
+  const secilenSigorta = selectFuse(tasarimAkimi);
+
+  // AKIMINA GÖRE (keyed off fuse), material-aware
+  const akimaAl = chain(AKIMA, r => r[3], secilenSigorta, GAMMA_AL, cAktif, talepGuc, mesafe, gerilim, limitE);
+  const akimaCu = chain(AKIMA, r => r[1], secilenSigorta, GAMMA_CU, cAktif, talepGuc, mesafe, gerilim, limitE);
+  const eSonuc = iletken === "Bakır" ? akimaCu : akimaAl;
+
+  // GERİLİME GÖRE (keyed off raw design current), material-aware
+  const gerAl = chain(GERILIM_AL, r => r[1], tasarimAkimi, GAMMA_AL, cAktif, talepGuc, mesafe, gerilim, limitE);
+  const gerCu = chain(GERILIM_CU, r => r[1], tasarimAkimi, GAMMA_CU, cAktif, talepGuc, mesafe, gerilim, limitE);
+  const fSonuc = iletken === "Bakır" ? gerCu : gerAl;
+
+  // ÖNERİLEN DEĞERLER: E (Akımına Göre) ile F (Gerilime Göre) kesitlerinin büyüğü
+  const useE = eSonuc.finalKesit >= fSonuc.finalKesit;
+  const oneriKesit = useE ? eSonuc.finalCable : fSonuc.finalCable;
+  const oneriATK = useE ? eSonuc.finalAmp : fSonuc.finalAmp;
+  const oneriE = useE ? eSonuc.finalE : fSonuc.finalE;
+  const oneriDurum = useE ? eSonuc.status : fSonuc.status;
+
+  document.getElementById('out-kesit').textContent = oneriKesit;
+  document.getElementById('out-atk').textContent = fmt(oneriATK, 0) + " A";
+  document.getElementById('out-akim').textContent = fmt(tasarimAkimi, 2) + " A";
+  document.getElementById('out-sigorta').textContent = fmt(secilenSigorta, 0) + " A";
+  document.getElementById('out-ee').textContent = fmt(oneriE, 2) + " %";
+  const durumEl = document.getElementById('out-durum');
+  durumEl.textContent = oneriDurum;
+  durumEl.classList.remove('status-ok', 'status-bad');
+  durumEl.classList.add(oneriDurum === "UYGUN" ? 'status-ok' : 'status-bad');
+}
+
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', recalc));
+recalc();
+</script>
+</body>
+</html>
