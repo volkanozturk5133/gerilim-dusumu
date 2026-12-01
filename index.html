@@ -143,7 +143,7 @@
             <option value="1">1 (Tek Faz)</option>
           </select>
         </div>
-        <div class="field"><label>Kurulu Güç (W)</label><input type="number" step="1" id="kuruluGuc" value="1600000"></div>
+        <div class="field"><label>Kurulu Güç (W)</label><input type="text" inputmode="numeric" autocomplete="off" id="kuruluGuc" value="1.600.000"></div>
         <div class="out-row"><span class="lab">Talep Güç (W)</span><span class="val readonly" id="out-talepGuc">—</span></div>
         <div class="field"><label>Kablo Mesafesi (m)</label><input type="number" step="0.1" id="mesafe" value="20"></div>
         <div class="field"><label>Nominal Gerilim (V)</label><input type="number" step="1" id="gerilim" value="380"></div>
@@ -244,7 +244,7 @@ function chain(table, ampGetter, keyCurrent, gamma, cAktif, P, L, U, limitPct) {
 function recalc() {
   const cosfi = parseFloat(document.getElementById('cosfi').value) || 0;
   const talepFaktoru = parseFloat(document.getElementById('talepFaktoru').value) || 0;
-  const kuruluGuc = parseFloat(document.getElementById('kuruluGuc').value) || 0;
+  const kuruluGuc = parseFloat(document.getElementById('kuruluGuc').value.replace(/\D/g, '')) || 0;
   const mesafe = parseFloat(document.getElementById('mesafe').value) || 0;
   const gerilim = parseFloat(document.getElementById('gerilim').value) || 0;
   const limitE = parseFloat(document.getElementById('limitE').value) || 0;
@@ -300,6 +300,20 @@ function recalc() {
   durumEl.classList.add(oneriDurum === "UYGUN" ? 'status-ok' : 'status-bad');
 }
 
+// Kurulu güç: yazarken binlik ayırıcı (1.600.000)
+const kgEl = document.getElementById('kuruluGuc');
+function binlikYap() {
+  const v = kgEl.value, pos = kgEl.selectionStart ?? v.length;
+  const onceRakam = v.slice(0, pos).replace(/\D/g, '').length;
+  const rakam = v.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  const yeni = rakam ? Number(rakam).toLocaleString('tr-TR') : '';
+  if (yeni === v) return;
+  kgEl.value = yeni;
+  let i = 0, say = 0;
+  while (i < yeni.length && say < onceRakam) { if (/\d/.test(yeni[i])) say++; i++; }
+  if (document.activeElement === kgEl) kgEl.setSelectionRange(i, i);
+}
+kgEl.addEventListener('input', binlikYap);
 document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', recalc));
 recalc();
 </script>
