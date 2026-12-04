@@ -1,4 +1,4 @@
-# 4–20 mA ↔ m/s arama
+# Hava Hızı ve Yönü PPM Hesabı
 
 4–20 mA sinyalini −12…+12 m/s hız değerine (ve tersine) çeviren tek sayfalık arama aracı.
 
